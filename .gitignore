@@ -1,0 +1,27 @@
+# Your books, sources and study material: never published
+private/
+
+# Build output
+out/
+*.docx
+*.pdf
+
+# Generated figures, check results and caches (rebuilt by make_figures.js and the check scripts)
+**/figures/svg/
+**/figures/png/
+**/figures/manifest.json
+**/verify/out/
+__pycache__/
+*.pyc
+node_modules/
+
+# Archives and OS / editor files
+*.rar
+*.zip
+*.7z
+*.tar.gz
+.DS_Store
+Thumbs.db
+~$*
+.vscode/
+.idea/
