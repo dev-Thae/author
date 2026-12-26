@@ -57,7 +57,7 @@ function arc(cx, cy, r, a1, a2, color = C.accent, sw = 1.5) {
   return `<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 0 ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${sw}"/>`;
 }
 
-// a five-pointed star (the query) centred on (x, y)
+// a five-pointed star centred on (x, y)
 function star(x, y, r = 9, color = C.accent) {
   const pts = [];
   for (let i = 0; i < 10; i++) {

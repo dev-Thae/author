@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { FIG_MAX_PX } = require("../../lib/style");
 
 const only = process.argv.slice(2);
 const svgDir = path.join(__dirname, "svg"), pngDir = path.join(__dirname, "png");
@@ -17,7 +18,7 @@ for (const f of fs.readdirSync(__dirname).filter((f) => /^f_\w+\.js$/.test(f)).s
     const svg = fn();
     const m = svg.match(/<svg[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/);
     const w = +m[1], h = +m[2];
-    if (w > 566) throw new Error(`${name}: width ${w}px exceeds 15 cm`);
+    if (w > FIG_MAX_PX) throw new Error(`${name}: width ${w}px exceeds 15 cm`);
     const svgPath = path.join(svgDir, `${name}.svg`);
     fs.writeFileSync(svgPath, svg);
     fs.writeFileSync(path.join(pngDir, `${name}.png`), execFileSync("rsvg-convert", ["-z", "2", svgPath]));

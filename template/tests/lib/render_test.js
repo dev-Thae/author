@@ -14,6 +14,7 @@ const path = require("path");
 const d = require("docx");
 const { COLOR, FONT, SIZE } = require("../../lib/style");
 const { Book, TW, NONE, THIN } = require("../../lib/render");
+const { src } = require("../../lib/source");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -26,13 +27,6 @@ function loadBook() {
   chapters.forEach((ch) => book.number(ch));
   book.cur = "T"; // every book reference in a test must name its chapter
   return { book, chapters };
-}
-
-function readSrc(rel) {
-  const lines = fs.readFileSync(path.join(ROOT, "code", rel), "utf8").split("\n")
-    .filter((l) => !l.includes("@hide")).map((l) => l.replace(/\s+$/, ""));
-  while (lines.length && !lines[lines.length - 1]) lines.pop();
-  return lines;
 }
 
 const IND = 680; // hanging indent of question text
@@ -57,7 +51,7 @@ class TestDoc {
     const figsIn = (blocks) => (blocks || []).filter((b) => b && b.t === "fig");
     const all = this.s.parts.flatMap((p) => p.qs);
     for (const it of all) { it._num = ++q; if (it.id) this.qIds[it.id] = `Q${q}`; }
-    for (const it of all) for (const b of figsIn(it.body)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
+    for (const it of all) for (const b of [it.body, ...(it.parts || []).map((p) => p[2])].flatMap(figsIn)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
     for (const it of all) for (const b of figsIn(it.ans.work)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
     this.usedFigs = new Set();
   }
@@ -121,7 +115,7 @@ class TestDoc {
         children: [new d.ImageRun({
           type: "png", data: fs.readFileSync(path.join(ROOT, "figures", "png", `${b.file}.png`)),
           transformation: { width: Math.round(dim.w * scale), height: Math.round(dim.h * scale) },
-          altText: { title: `Figure ${b._num}`, description: b.cap, name: b.file },
+          altText: { title: `Figure ${b._num}`, description: this.book.plain(this.local(b.cap)), name: b.file },
         })],
       }),
       new d.Paragraph({ style: "Caption", children: [new d.TextRun({ text: `Figure ${b._num}  `, bold: true, italics: true }), ...this.runs(b.cap, { italics: true })] }),
@@ -135,7 +129,7 @@ class TestDoc {
     for (const b of list || []) {
       if (typeof b === "string") { out.push(this.p(b, { indent: { left: indent }, spacing: { after: 80 }, base: size ? { size } : undefined })); continue; }
       switch (b.t) {
-        case "code": out.push(...this.code(b.src ? readSrc(b.src) : b.lines)); break;
+        case "code": out.push(...this.code(b.src ? src(b.src, path.join(ROOT, "code")) : b.lines)); break;
         case "table": out.push(...this.grid(b, indent)); break;
         case "fig": out.push(...this.figure(b)); break;
         case "ul": out.push(...b.items.map((it) => new d.Paragraph({ numbering: { reference: "bullets", level: 0 }, indent: { left: indent + 360, hanging: 260 }, spacing: { after: 50 }, children: this.runs(it) }))); break;
@@ -222,9 +216,9 @@ class TestDoc {
       rows: [[`${s.minutes} minutes`, `${this.total()} points`, `${nq} in ${s.parts.length} parts`, s.allowed || "pen, paper and a basic calculator"]],
     }, 0));
     if (s.kind === "test") {
-      const ch = this.chap(s.chapters[0]);
-      const kids = [this.book.p(`This test checks the learning outcomes of Chapter ${ch.n}:`, { spacing: { after: 80 } })];
-      for (const it of ch._los) kids.push(new d.Paragraph({
+      const chs = s.chapters.map(this.chap);
+      const kids = [this.book.p(`This test checks the learning outcomes of Chapter${chs.length > 1 ? "s" : ""} ${chs.map((ch) => ch.n).join(", ")}:`, { spacing: { after: 80 } })];
+      for (const it of chs.flatMap((ch) => ch._los)) kids.push(new d.Paragraph({
         indent: { left: 900, hanging: 900 }, spacing: { after: 50 },
         children: [new d.TextRun({ text: `LO ${it._num}\t`, bold: true, color: COLOR.primary }), ...this.book.runs(it.x.charAt(0).toUpperCase() + it.x.slice(1) + ".")],
       }));
@@ -335,12 +329,11 @@ class TestDoc {
       if (!q.topic) this.warn(`Q${q._num}: no topic for the score sheet`);
     }
     if (this.s.kind === "test") {
-      const ch = this.chap(this.s.chapters[0]);
       const used = new Set(this.s.parts.flatMap((p) => p.qs.flatMap((q) => String(q.lo).split(",").map((x) => x.trim()))));
-      for (const it of ch._los) if (!used.has(`${ch.n}/${it.id}`)) this.warn(`LO ${it._num} is not tested`);
+      for (const ch of this.s.chapters.map(this.chap)) for (const it of ch._los) if (!used.has(`${ch.n}/${it.id}`)) this.warn(`LO ${it._num} is not tested`);
     }
     for (const id of Object.keys(this.figIds)) if (!this.usedFigs.has(id)) this.warn(`${this.figIds[id]} (${id}) is never referenced`);
   }
 }
 
-module.exports = { TestDoc, loadBook, readSrc };
+module.exports = { TestDoc, loadBook };

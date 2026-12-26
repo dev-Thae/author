@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { FIG_MAX_PX } = require("../lib/style");
 
 const modules = fs.readdirSync(__dirname).filter((f) => /^ch\d+\.js$/.test(f)).sort().map((f) => require(`./${f}`));
 const svgDir = path.join(__dirname, "svg");
@@ -20,7 +21,7 @@ for (const mod of modules) {
     const svg = fn();
     const m = svg.match(/<svg[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"/);
     const w = +m[1], h = +m[2];
-    if (w > 566) throw new Error(`${name}: width ${w}px exceeds 15 cm`);
+    if (w > FIG_MAX_PX) throw new Error(`${name}: width ${w}px exceeds 15 cm`);
     const svgPath = path.join(svgDir, `${name}.svg`);
     fs.writeFileSync(svgPath, svg);
     // write via Node: rsvg-convert -o does not overwrite files on some shared folders

@@ -5,7 +5,7 @@ questions and the answer key, runs every program a question prints, and saves pr
 results with save() into verify/out/results.json, which the answer keys print ({t: "out"} and {t: "result"}).
 Add the domain checkers a book needs (sorting traces, graph algorithms, truth tables, …) below.
 """
-import json, pathlib, shutil, sqlite3, subprocess, sys, tempfile
+import json, numbers, pathlib, shutil, sqlite3, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).parent
 CODE = HERE.parent / "code"
@@ -15,11 +15,12 @@ OUT.mkdir(exist_ok=True)
 _ok = True
 
 
-def check(label, got, want):
+def check(label, got, want, tol=0):
+    """Exact by default; tol = largest allowed difference, e.g. 0.005 when the key rounds to two decimals."""
     global _ok
     good = got == want
-    if isinstance(want, float) and isinstance(got, (int, float)):
-        good = abs(got - want) < 5e-5
+    if tol and isinstance(got, numbers.Real) and isinstance(want, numbers.Real):
+        good = abs(got - want) <= tol
     _ok &= good
     print(f"{'OK ' if good else 'BAD'} {label}: {got}" + ("" if good else f"\n      expected {want}"))
 

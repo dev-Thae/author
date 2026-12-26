@@ -48,7 +48,8 @@ References: `@q:id` → "Q7" and `@f:id` → "Figure 2" inside the test; book re
 
 ## Checks
 
-`tests/verify/<name>_check.py` recomputes every number in the questions and the answer key. Programs are
+`tests/verify/<name>_check.py` recomputes every number in the questions and the answer key. `check()` compares
+exactly; pass `tol` where the key prints a rounded value. Programs are
 run with `run("t1/q3.py")` (Python, C, C++) and SQL with `sql(schema, query)` (SQLite); their output is
 stored with `save(key, value)` in `verify/out/results.json`, which `{ t: "out" }` and `{ t: "result" }` print.
 Put the domain checkers a book needs (sorting traces, graph algorithms, truth tables, …) in `helpers.py`.
@@ -61,8 +62,8 @@ python3 tests/verify/t1_check.py              # every check script must pass
 node tests/build_tests.js                     # all tests -> out/tests/; or: node tests/build_tests.js out/tests t1 m1
 ```
 
-QA warnings: total points differ from `points`; parts do not add up to the question; a chapter outcome is
-never tested (kind `test`); a multiple-choice key does not start with `**(X)**`; a question has no `topic`;
+QA warnings: total points differ from `points`; parts do not add up to the question; an outcome of a chapter
+in `chapters` is never tested (kind `test`); a multiple-choice key does not start with `**(X)**`; a question has no `topic`;
 a figure is shown before it is referenced, or never referenced.
 
 ## Conventions

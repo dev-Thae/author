@@ -1,5 +1,5 @@
-// Start a new book: copy template/ to private/<slug>/ without the sample chapter, the sample test and
-// generated files, and add an empty sources/ folder. Nothing is deleted; an existing book is never overwritten.
+// Start a new book: copy template/ to private/<slug>/ without the sample chapter, its references, the
+// sample test and generated files, and add an empty sources/ folder. Nothing is deleted; an existing book is never overwritten.
 // Usage: node scripts/new-book.js <slug>        (slug: lower-case letters, digits and dashes)
 const fs = require("fs");
 const path = require("path");
@@ -20,7 +20,7 @@ if (fs.existsSync(DEST)) {
 // paths relative to template/, with forward slashes
 const SKIP = new Set([
   // sample content (keep reading it in template/ as the reference)
-  "content/ch1.js", "figures/ch1.js", "verify/ch1_check.py", "verify/ch1",
+  "content/ch1.js", "content/refs.js", "figures/ch1.js", "verify/ch1_check.py", "verify/ch1",
   "tests/content/t1.js", "tests/code/t1", "tests/verify/t1_check.py",
   // generated
   "out", "figures/svg", "figures/png", "figures/manifest.json", "verify/out",

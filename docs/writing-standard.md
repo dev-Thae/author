@@ -5,7 +5,7 @@ the parts marked **(QA)** and prints a warning when they are missed; the rest is
 
 ## 1. Plan before writing
 
-Write `outline.md` first and get it agreed before any chapter is written:
+Write `outline.md` first and get it agreed before any chapter is written (a single booklet chapter needs no agreement):
 
 - **Audience and prerequisites:** who reads it and what they already know. Pitch every explanation at that reader.
 - **Format:** book (front matter, chapters, appendices), short book (3–5 chapters) or booklet / lecture notes (1–2 chapters).
@@ -89,8 +89,8 @@ Every example has five parts: **Given · Find · Assumptions · Solution · Chec
   non-zero on a failure. Use exact arithmetic (`fractions.Fraction`) where the text uses exact values.
 - Use `printed(n, "…")` to check that the chapter text contains the numbers the script computed.
 - Code printed in the book is read from the file that was run (`src()` in `lib/source.js`); lines marked
-  `@hide` run but are not printed. Never type program output by hand: run it and copy it, or save it with
-  `save()` and print it from `verify/out/`.
+  `@hide` run but are not printed. Never type program output by hand: run it and copy it, or store it with
+  `save()` in the check script and print it with `out()` from `lib/source.js`.
 - SQL is run on a real database (SQLite, or PostgreSQL / PGlite when the dialect matters).
 - Facts that cannot be computed (dates, API names, citations) are checked against a source you have read.
   Never invent a reference; list only sources you have checked in `content/refs.js`.
@@ -102,8 +102,14 @@ Every example has five parts: **Given · Find · Assumptions · Solution · Chec
 - Use the same name for the same thing throughout. Introduce symbols once and list them in `symbols`.
 - Address the reader as *you*. No filler ("It is important to note that…"), no hype.
 - Units with a space: 24 V, 3 Ω, 15 cm. Multiplication with `·`; minus as `−` in formulas.
-- For a book in another language, write the content in that language and translate the fixed labels in
-  `lib/render.js` and `build.js` ("Chapter", "Figure", "Example", "Appendix", …) in that book's copy.
+- English, unless the user names another language. For a book in another language, write the content in that
+  language and change these files in that book's copy:
+  - fixed labels and sentences: `lib/style.js` (box names), `lib/render.js`, `build.js`, and for tests
+    `tests/lib/render_test.js` and `tests/build_tests.js`;
+  - document language for spelling and capitals: add `language: { value: "tr-TR" }` (the language's code) to
+    `styles.default.document.run` in `lib/doc_setup.js`;
+  - sorting and capitals: the `"en"` in `localeCompare`, and `toUpperCase()` / `toLowerCase()` →
+    `toLocaleUpperCase("tr")` / `toLocaleLowerCase("tr")` where the language needs it (Turkish i → İ).
 - A second glossary language (e.g. the reader's native language) goes in `content/translations.js`.
 
 ## 10. Tests and mock exams

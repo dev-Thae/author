@@ -21,7 +21,7 @@ module.exports = {
     topics: "Series · Parallel · Equivalent resistance · Voltage and current division",
     edition: "Edition 0.1",
     date: "Sample",
-    note: "This sample shows every building block of the template. Every number in the worked examples is recomputed by verify/ch1_check.py, and the code listing is printed from the file that the check runs.",
+    note: "This sample shows the main building blocks of the template. Every number in the worked examples is recomputed by verify/ch1_check.py, and the code listing is printed from the file that the check runs.",
   },
   preface: {
     n: "P", plain: true, title: "How to use this book",

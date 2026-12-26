@@ -4,7 +4,7 @@ Every chapter has verify/chN_check.py. It recomputes every number the chapter pr
 quick checks, exercise answers, figure data) and runs every program the chapter prints.
 Run from anywhere:  python3 verify/ch1_check.py   (exit code 1 on the first failed chapter)
 """
-import json, math, subprocess, sys
+import json, numbers, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +19,7 @@ def close(a, b, tol):
         return len(a) == len(b) and all(close(x, y, tol) for x, y in zip(a, b))
     if isinstance(a, dict) and isinstance(b, dict):
         return a.keys() == b.keys() and all(close(a[k], b[k], tol) for k in a)
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+    if tol and isinstance(a, numbers.Real) and isinstance(b, numbers.Real) and not isinstance(a, bool):
         return abs(a - b) <= tol
     return a == b
 

@@ -17,7 +17,7 @@ const CALLOUT_TYPES = new Set(["box", "ex", "qc", "lo", "selfcheck", "key"]);
 
 // ---------------------------------------------------------------- inline markup
 // `code`  $math$  **bold**  *italic*  ^{sup}  _{sub}      escapes: \*  \$  \_
-// ^{...} and _{...} may contain one level of nested braces, e.g. ^{k−ε} or _{n_{0}}
+// ^{...} and _{...} cannot be nested: _{n_{0}} stops the build
 const TOKEN = /(`[^`]+`)|(\$[^$]+\$)|(\*\*.+?\*\*)|(\*[^*\s][^*]*?\*)|(\^\{(?:[^{}]|\{[^{}]*\})*\})|(_\{(?:[^{}]|\{[^{}]*\})*\})/g;
 const ESC = [["\\*", "\u0001", "*"], ["\\$", "\u0002", "$"], ["\\_", "\u0003", "_"]];
 
@@ -39,7 +39,7 @@ function parseRuns(text, base = {}) {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(runOf(text.slice(last, m.index), base));
     const t = m[0];
-    if (m[1]) out.push(runOf(t.slice(1, -1), { ...base, font: FONT.code, size: (base.size || SIZE.body) - 2 }));
+    if (m[1]) out.push(runOf(t.slice(1, -1), { ...base, font: FONT.code, size: base.inherit ? undefined : (base.size || SIZE.body) - 2 }));  // inherit: keep the size of the paragraph style (headings)
     else if (m[2]) out.push(...parseRuns(t.slice(1, -1), { ...base, font: FONT.math }));
     else if (m[3]) out.push(...parseRuns(t.slice(2, -2), { ...base, bold: true }));
     else if (m[4]) out.push(...parseRuns(t.slice(1, -1), { ...base, italics: true }));
@@ -53,6 +53,18 @@ function parseRuns(text, base = {}) {
   return out;
 }
 
+// the text without markup, for alt texts
+function plainText(text) {
+  return text.replace(TOKEN, (t, code, math, bold, italic) => {
+    if (code) return t.slice(1, -1);
+    if (math || italic) return plainText(t.slice(1, -1));
+    return plainText(bold ? t.slice(2, -2) : t.slice(2, -1));
+  });
+}
+
+// inner blocks may be given as a list or as one string
+const asList = (blocks) => (typeof blocks === "string" ? [blocks] : blocks || []);
+
 // ---------------------------------------------------------------- the book
 class Book {
   constructor({ figDir, manifest }) {
@@ -62,7 +74,7 @@ class Book {
     this.referenced = new Set();
     this.warnings = [];
     this.answers = [];                 // [{chapter, title, qc:[], ex:[]}]
-    this.glossary = [];                // [{en, tr, ch}]
+    this.glossary = [];                // [{term, meaning, ch}]
     this.listInstance = 0;
   }
 
@@ -79,20 +91,21 @@ class Book {
       this.labels[key] = text;
     };
     const walk = (blocks) => {
-      for (const b of blocks) {
+      for (const b of asList(blocks)) {
         if (typeof b === "string") continue;
         switch (b.t) {
+          case "chapter": walk(b.think.body); break;
           case "h2": if (!b.plain) { c.sec++; c.sub = 0; b._num = `${n}.${c.sec}`; label("sec", b.id, `§${b._num}`); } break;
           case "h3": if (!b.plain) { c.sub++; b._num = `${n}.${c.sec}.${c.sub}`; label("sec", b.id, `§${b._num}`); } break;
           case "fig": c.fig++; b._num = `${n}.${c.fig}`; label("fig", b.id, `Figure ${b._num}`); break;
           case "table": if (!b.nonum) { c.tab++; b._num = `${n}.${c.tab}`; label("tab", b.id, `Table ${b._num}`); } break;
           case "eq": c.eq++; b._num = `${n}.${c.eq}`; label("eq", b.id, `(${b._num})`); break;
           case "code": if (b.cap) { c.lst++; b._num = `${n}.${c.lst}`; label("lst", b.id, `Listing ${b._num}`); } break;
-          case "ex": c.ex++; b._num = `${n}.${c.ex}`; label("ex", b.id, `Example ${b._num}`); walk(b.sol || []); break;
-          case "qc": c.qc++; b._num = `${n}.${c.qc}`; label("qc", b.id, `Quick check ${b._num}`); break;
+          case "ex": c.ex++; b._num = `${n}.${c.ex}`; label("ex", b.id, `Example ${b._num}`); walk(b.sol); break;
+          case "qc": c.qc++; b._num = `${n}.${c.qc}`; label("qc", b.id, `Quick check ${b._num}`); walk(b.body); break;
           case "lo": for (const it of b.items) { c.lo++; it._num = `${n}.${c.lo}`; label("lo", it.id, `LO ${it._num}`); } ch._los = b.items; break;
           case "exercises": for (const it of b.items) { c.xr++; it._num = `${n}.${c.xr}`; label("xr", it.id || `c${n}x${c.xr}`, `Exercise ${it._num}`); } break;
-          case "box": walk(b.body || []); break;
+          case "box": walk(b.body); break;
         }
       }
     };
@@ -113,6 +126,7 @@ class Book {
   }
 
   runs(text, base) { return parseRuns(escapeIn(this.resolve(text)), base); }
+  plain(text) { return escapeOut(plainText(escapeIn(this.resolve(text)))); }
 
   loTag(ids) {
     const list = String(ids).split(",").map((s) => s.trim()).filter(Boolean);
@@ -192,8 +206,8 @@ class Book {
 
   callout(kind, { label, title, tag, children }) {
     const s = CALLOUTS[kind];
-    const head = `${s.icon}  ${label || s.label}${title ? " — " + this.resolve(title) : ""}`;
-    const titleChildren = [new d.TextRun({ text: head, bold: true, color: s.accent })];
+    const head = `${s.icon}  ${label || s.label}${title ? " — " : ""}`;
+    const titleChildren = [new d.TextRun({ text: head, bold: true, color: s.accent }), ...(title ? this.runs(title, { bold: true, color: s.accent }) : [])];
     if (tag) titleChildren.push(this.tagRun(tag));
     const inner = TW;
     return [
@@ -219,7 +233,7 @@ class Book {
   // body blocks allowed inside callouts
   inner(blocks) {
     const out = [];
-    for (const b of blocks) {
+    for (const b of asList(blocks)) {
       if (typeof b === "string") { out.push(this.p(b, { spacing: { after: 80 } })); continue; }
       switch (b.t) {
         case "p": out.push(this.p(b.x, { spacing: { after: 80 } })); break;
@@ -249,7 +263,7 @@ class Book {
           type: "png",
           data: fs.readFileSync(path.join(this.figDir, `${b.file}.png`)),
           transformation: { width: Math.round(dim.w * scale), height: Math.round(dim.h * scale) },
-          altText: { title: `Figure ${b._num}`, description: b.alt || b.cap, name: b.file },
+          altText: { title: `Figure ${b._num}`, description: this.plain(b.alt || b.cap), name: b.file },
         })],
       }),
       new d.Paragraph({ style: "Caption", keepLines: true, children: [
@@ -351,6 +365,8 @@ class Book {
   }
 
   example(b) {
+    const missing = ["find", "assume", "sol", "check"].filter((k) => !b[k]);
+    if (missing.length) throw new Error(`Example ${b._num} (${b.title}): missing ${missing.join(", ")}`);
     const kids = [];
     if (b.given) kids.push(this.labelled("Given:", b.given));
     if (b.givenCode) kids.push(this.codeBlock(b.givenCode, { width: TW - 460, size: 18 }), this.spacer(60));
@@ -400,7 +416,7 @@ class Book {
   // ---------------------------------------------------------- pass 2: render
   render(ch) {
     this.cur = ch.n;
-    this.curAnswers = { chapter: ch.n, title: ch.title, qc: [], ex: [] };
+    this.curAnswers = { chapter: ch.n, title: ch.title && this.resolve(ch.title), qc: [], ex: [] };
     const out = [];
     let prevCallout = false;
     const isCallout = (b) => typeof b === "object" && CALLOUT_TYPES.has(b.t);
@@ -412,7 +428,7 @@ class Book {
       if (typeof b === "string") { out.push(this.p(b)); continue; }
       switch (b.t) {
         case "chapter": out.push(...this.chapterOpener(ch, b)); prevCallout = !b.bridge; break;
-        case "h1": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, children: [new d.TextRun(b.x)] })); prevCallout = false; break;
+        case "h1": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, children: this.runs(b.x, { inherit: true }) })); prevCallout = false; break;
         // pageBreakBefore on an empty paragraph: no blank page when the break falls at the top of a page
         case "pagebreak":
           while (out.length && SPACERS.has(out[out.length - 1])) out.pop();  // a spacer could spill onto a page of its own
@@ -421,8 +437,8 @@ class Book {
           new d.TableOfContents("Contents", { hyperlink: true, headingStyleRange: "1-2" })); break;
         case "ans": out.push(new d.Paragraph({ indent: { left: 1300, hanging: 1300 }, spacing: { after: 100 },
           children: [new d.TextRun({ text: `${b.label}\t`, bold: true, color: COLOR.primary }), ...this.runs(b.x)] })); break;
-        case "h2": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_2, children: [new d.TextRun(b.plain ? b.x : `${b._num} ${b.x}`)] })); prevCallout = false; break;
-        case "h3": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_3, children: [new d.TextRun(b.plain ? b.x : `${b._num} ${b.x}`)] })); prevCallout = false; break;
+        case "h2": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_2, children: this.runs(b.plain ? b.x : `${b._num} ${b.x}`, { inherit: true }) })); prevCallout = false; break;
+        case "h3": out.push(new d.Paragraph({ heading: d.HeadingLevel.HEADING_3, children: this.runs(b.plain ? b.x : `${b._num} ${b.x}`, { inherit: true }) })); prevCallout = false; break;
         case "p": out.push(this.p(b.x, b.keepNext ? { keepNext: true } : {})); break;
         case "ul": out.push(...this.bullets(b.items), this.spacer(60)); break;
         case "ol": out.push(...this.bullets(b.items, { numbered: true }), this.spacer(60)); break;
@@ -453,7 +469,7 @@ class Book {
   chapterOpener(ch, b) {
     const out = [
       new d.Paragraph({ style: "ChapterLabel", children: [new d.TextRun(`Chapter ${ch.n}`)] }),
-      new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, children: [new d.TextRun(ch.title)] }),
+      new d.Paragraph({ heading: d.HeadingLevel.HEADING_1, children: this.runs(ch.title, { inherit: true }) }),
       new d.Paragraph({ style: "Lead", children: this.runs("**Why this matters.** " + b.why) }),
     ];
     out.push(...this.callout("think", { title: b.think.title, children: this.inner(b.think.body) }));
@@ -475,7 +491,8 @@ class Book {
     }
     const tot = lvl[1] + lvl[2] + lvl[3];
     this.stats = this.stats || [];
-    this.stats.push(`Ch ${ch.n}: ${tot} exercises — ● ${Math.round(100 * lvl[1] / tot)}% · ●● ${Math.round(100 * lvl[2] / tot)}% · ●●● ${Math.round(100 * lvl[3] / tot)}%; LOs ${ch._los.length}; examples per LO ${JSON.stringify(exByLo)}`);
+    const mix = [1, 2, 3].map((k) => `${"●".repeat(k)} ${Math.round(100 * lvl[k] / tot)}%`).join(" · ");
+    this.stats.push(`Ch ${ch.n}: ${tot} exercises${tot ? ` — ${mix}` : ""}; LOs ${(ch._los || []).length}; examples per LO ${JSON.stringify(exByLo)}`);
   }
 
   checkAllReferenced() {

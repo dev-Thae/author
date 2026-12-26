@@ -11,11 +11,11 @@ lib/style.js            design system: page, palette, fonts, callout types (chan
 lib/render.js           block renderer: numbering, @refs, callouts, worked examples, exercises, QA checks
 lib/doc_setup.js        Word styles, headers and footers (shared with the tests)
 lib/svg.js, lib/plot.js SVG helpers (palette only) and coordinate planes
-lib/source.js           src(): print code from verify/ exactly as it was run (@hide lines are not printed)
+lib/source.js           src(): print code from verify/ exactly as it was run (@hide lines are not printed); out(): print output stored by save()
 content/front.js        output name, title page and "How to use this book"
 content/chN.js          one chapter as blocks (found automatically)
 content/translations.js optional second glossary language
-content/refs.js         references appendix
+content/refs.js         optional references appendix (create it when the book cites sources)
 figures/chN.js          figure generators;  figures/svg, figures/png, figures/manifest.json are generated
 verify/helpers.py       check(), printed(), run_py(), save()
 verify/chN_check.py     recomputes every number Chapter N prints;  verify/chN/ holds its programs

@@ -2,7 +2,7 @@
 
 A book's text lives in `content/*.js` as plain JavaScript objects. `build.js` numbers everything, resolves
 cross-references, renders Word paragraphs and collects QA warnings. The sample chapter
-[`template/content/ch1.js`](../template/content/ch1.js) uses every block type below.
+[`template/content/ch1.js`](../template/content/ch1.js) uses the main block types below.
 
 ## Files
 
@@ -19,7 +19,10 @@ cross-references, renders Word paragraphs and collects QA warnings. The sample c
 Chapter fields: `n` (number), `title`, `short` (running header), `symbols` (`[[symbol, meaning, unit], …]`,
 collected into the symbols appendix; use `–` for no unit), `blocks` (the content, in order).
 
-## Inline markup (in any text field)
+## Inline markup
+
+Works in every text field of a block, including headings and box titles, and in the chapter `title`. These are
+plain text: the title page fields, `short`, and the `label`, `title` and part titles of a test.
 
 | Write | Get |
 |---|---|
@@ -27,7 +30,7 @@ collected into the symbols appendix; use `–` for no unit), `blocks` (the conte
 | `*italic*` | *italic* |
 | `` `code` `` | `code` in Consolas |
 | `$x + y$` | math in Cambria Math (markup works inside) |
-| `x^{2}`, `x_{i}` | superscript, subscript (one level of nested braces allowed: `n_{0}`, `^{k−ε}`) |
+| `x^{2}`, `x_{i}` | superscript, subscript (e.g. `n_{0}`, `^{k−ε}`; they cannot be nested) |
 | `\\*`, `\\$`, `\\_` | a literal `*`, `$`, `_` (double the backslash inside a JS string) |
 
 Never leave a bare `*` in prose: two of them pair up into italics. Put code in backticks, and write a
@@ -63,7 +66,7 @@ A plain string is a paragraph. Every other block is an object with a type `t`.
 | `eq` | `id`, `x` | numbered display equation (1.1) |
 | `fig` | `id`, `file`, `cap`, `alt`, `scale` | `file` = figure name from `figures/chN.js` (or `external.json`) |
 | `table` | `id`, `cap`, `head`, `rows`, `widths`, `align`, `size`, `nonum` | `widths` relative, `align` like `"lcr"`; a cell is a string or `{ x, bold, italic, color, code }`; tables of ≤ 12 rows stay on one page |
-| `code` | `lines`, `id`, `cap` | a caption makes it a numbered listing; use `lines: src("ch1/file.py")` to print a verified file |
+| `code` | `lines`, `id`, `cap` | a caption makes it a numbered listing; use `lines: src("ch1/file.py")` to print a verified file, `lines: out("key")` to print output stored with `save("key", …)` (both from `lib/source.js`) |
 | `gloss` | `items: [[term, meaning], …]` | glossary entries without a box |
 
 ### Pedagogy (callouts)
@@ -79,6 +82,7 @@ A plain string is a paragraph. Every other block is an object with a type `t`.
 Any callout may take `allowAdjacent: true` to silence the "two callouts in a row" warning.
 
 **Inner blocks** (allowed in `body`, `sol`, `think.body`): strings, `p`, `ul`, `ol`, `eq`, `code`.
+Give a list, or one string for a single paragraph. An example without `find`, `assume`, `sol` or `check` stops the build.
 
 ## Figures
 
@@ -86,9 +90,10 @@ Any callout may take `allowAdjacent: true` to silence the "two callouts in a row
 a 2× `png/name.png` and the sizes in `manifest.json`. A non-function export (e.g. `helpers`) is skipped,
 so chapters and tests can share drawing helpers. Helpers in `lib/svg.js`: `doc`, `rect`, `text`, `lines`,
 `line`, `path`, `circle`, `node`, `connect`, `conceptMap`; colours `C.primary`, `C.accent`, `C.text`, `C.grey`,
-`C.light`. `lib/plot.js` maps data coordinates to pixels: `plane({ x, y, w, h, xr, yr })`.
+`C.light`. `line` and `path` take the colour by name (`color: "primary"`), which arrowheads need. `lib/plot.js` maps data coordinates to pixels: `plane({ x, y, w, h, xr, yr })`.
 
 ## The look
 
 `lib/style.js` holds page size, colours, fonts, sizes and the callout palette; `lib/doc_setup.js` the Word
-styles, headers and footers. Change the look there, in the book's own copy, never per block.
+styles, headers and footers. When the user asks for a different look, change it there, in the book's own
+copy, never per block.

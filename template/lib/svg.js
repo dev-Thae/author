@@ -40,7 +40,7 @@ function lines(x, y, arr, o = {}) {
 
 function line(x1, y1, x2, y2, o = {}) {
   const color = o.color || "grey";
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C[color]}" stroke-width="${o.sw ?? 1.5}"` +
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C[color] || color}" stroke-width="${o.sw ?? 1.5}"` +
     `${o.dash ? ` stroke-dasharray="${o.dash}"` : ""}${o.arrow ? ` marker-end="url(#arr-${color})"` : ""}` +
     `${o.arrow === "both" ? ` marker-start="url(#arr-${color})"` : ""}/>`;
 }
