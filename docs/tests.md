@@ -22,6 +22,9 @@ module.exports = {
   minutes: 30, points: 100,                      // points optional (default 100)
   intro: "…", allowed: "pen, paper and a basic calculator",
   instructions: [ … ], bands: [ … ],             // optional: replace the default instructions / score bands
+  before: { title: "…", blocks: [ … ] },         // optional: a section before Part A, e.g. a formula sheet
+  keyIntro: "…",                                 // optional: replace the opening text of the answer key
+  description: "…",                              // optional: replace the description in the Word file properties
   parts: [{ title: "Part A — Short questions", note: "…", qs: [question, …] }],
 };
 ```

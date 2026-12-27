@@ -26,14 +26,17 @@ function loadBook() {
     .map((f) => require(path.join(dir, f)));
   chapters.forEach((ch) => book.number(ch));
   book.cur = "T"; // every book reference in a test must name its chapter
-  return { book, chapters };
+  const specs = fs.readdirSync(path.join(ROOT, "content"));
+  const selfTests = specs.some((f) => /^t\d+\.js$/.test(f));
+  const otherMocks = specs.filter((f) => /^m\d+\.js$/.test(f)).length > 1;
+  return { book, chapters, selfTests, otherMocks };
 }
 
 const IND = 680; // hanging indent of question text
 
 class TestDoc {
-  constructor(spec, { book, chapters, results, manifest }) {
-    Object.assign(this, { s: spec, book, chapters, results, manifest });
+  constructor(spec, { book, chapters, selfTests, otherMocks, results, manifest }) {
+    Object.assign(this, { s: spec, book, chapters, selfTests, otherMocks, results, manifest });
     this.chap = (n) => {
       const ch = chapters.find((c) => String(c.n) === String(n));
       if (!ch) throw new Error(`${spec.file}: no chapter ${n} in the book`);
@@ -51,6 +54,7 @@ class TestDoc {
     const figsIn = (blocks) => (blocks || []).filter((b) => b && b.t === "fig");
     const all = this.s.parts.flatMap((p) => p.qs);
     for (const it of all) { it._num = ++q; if (it.id) this.qIds[it.id] = `Q${q}`; }
+    for (const b of figsIn(this.s.before && this.s.before.blocks)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
     for (const it of all) for (const b of [it.body, ...(it.parts || []).map((p) => p[2])].flatMap(figsIn)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
     for (const it of all) for (const b of figsIn(it.ans.work)) { b._num = ++f; this.figIds[b.id] = `Figure ${f}`; }
     this.usedFigs = new Set();
@@ -58,8 +62,8 @@ class TestDoc {
 
   local(t) {
     return String(t)
-      .replace(/@q:([A-Za-z0-9_]+)/g, (_, id) => { if (!this.qIds[id]) throw new Error(`${this.s.file}: unknown @q:${id}`); return this.qIds[id]; })
-      .replace(/@f:([A-Za-z0-9_]+)/g, (_, id) => { if (!this.figIds[id]) throw new Error(`${this.s.file}: unknown @f:${id}`); this.usedFigs.add(id); return this.figIds[id]; });
+      .replace(/@q:([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)/g, (_, id) => { if (!this.qIds[id]) throw new Error(`${this.s.file}: unknown @q:${id}`); return this.qIds[id]; })
+      .replace(/@f:([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)/g, (_, id) => { if (!this.figIds[id]) throw new Error(`${this.s.file}: unknown @f:${id}`); this.usedFigs.add(id); return this.figIds[id]; });
   }
   runs(t, base) { return this.book.runs(this.local(t), base); }
   p(t, o = {}) { const { base, ...rest } = o; return new d.Paragraph({ children: this.runs(t, base), ...rest }); }
@@ -281,9 +285,9 @@ class TestDoc {
       "**60–84 points:** the basics are in place. Rework the questions you lost points on, then the ●● exercises of the chapter.",
       "**Below 60 points:** reread the sections named in the answer key, redo their worked examples without looking, then take the test again.",
     ] : [
-      "**75–100 points:** you are well prepared. Keep practising under time pressure with the other mock exams.",
-      "**50–74 points:** solid in parts. For every chapter below 60 %, redo its chapter self-test and the ●● exercises.",
-      "**Below 50 points:** work through the chapter self-tests first and take this mock exam again later.",
+      `**75–100 points:** you are well prepared. Keep practising under time pressure${this.otherMocks ? " with the other mock exams" : ""}.`,
+      `**50–74 points:** solid in parts. For every chapter below 60 %, redo ${this.selfTests ? "its chapter self-test and " : ""}the ●● exercises.`,
+      `**Below 50 points:** ${this.selfTests ? "work through the chapter self-tests first and" : "reread the sections named in the answer key, redo their worked examples, then"} take this mock exam again later.`,
     ])));
     return out;
   }

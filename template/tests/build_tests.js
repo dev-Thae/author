@@ -18,13 +18,13 @@ const names = fs.readdirSync(path.join(__dirname, "content")).filter((f) => /^[t
   .map((f) => f.slice(0, -3)).filter((n) => !only.length || only.includes(n))
   .sort((a, b) => (a[0] === b[0] ? +a.slice(1) - +b.slice(1) : "tmp".indexOf(a[0]) - "tmp".indexOf(b[0])));
 
-const { book, chapters } = loadBook();
+const { book, chapters, selfTests, otherMocks } = loadBook();
 let warnings = 0;
 
 (async () => {
   for (const name of names) {
     const spec = require(`./content/${name}.js`);
-    const t = new TestDoc(spec, { book, chapters, results, manifest });
+    const t = new TestDoc(spec, { book, chapters, selfTests, otherMocks, results, manifest });
     const qKids = t.questionKids();
     const aKids = t.answerKids();
     t.qa();

@@ -42,9 +42,12 @@ function appendixBlocks() {
     blocks.push({ t: "h1", x: `Appendix ${String.fromCharCode(65 + letter++)} — ${title}` });
   };
 
-  heading("Answers");
-  blocks.push("Short answers to every quick check and exercise. Try each problem fully before you look. When your answer differs, find the step where you went wrong, not just the final result.");
-  for (const a of book.answers) {
+  const answers = book.answers.filter((a) => a.qc.length || a.ex.length);
+  if (answers.length) {
+    heading("Answers");
+    blocks.push("Short answers to every quick check and exercise. Try each problem fully before you look. When your answer differs, find the step where you went wrong, not just the final result.");
+  }
+  for (const a of answers) {
     blocks.push({ t: "h2", x: `Chapter ${a.chapter} — ${a.title}`, plain: true });
     if (a.qc.length) {
       blocks.push({ t: "h3", x: "Quick checks", plain: true });
@@ -118,11 +121,11 @@ const sections = [
     headers: { default: header(`Chapter ${ch.n} · ${ch.short}`) }, footers: { default: footer() },
     children: chapterKids[i],
   })),
-  {
+  ...(appendixKids.length ? [{
     properties: { type: d.SectionType.NEXT_PAGE, ...pageProps({ formatType: d.NumberFormat.DECIMAL }) },
     headers: { default: header("Appendices") }, footers: { default: footer() },
     children: appendixKids,
-  },
+  }] : []),
 ];
 
 const doc = new d.Document({
